@@ -8,12 +8,12 @@
   const write = (key, value) => localStorage.setItem(`kaytlin-${key}`, JSON.stringify(value));
   let tasks = read('tasks', []);
   let steps = read('steps', [
-    { text: 'Take a short walk outside', done: false },
-    { text: 'Make a screen-free cup of tea', done: false },
-    { text: 'Write down one thing I enjoyed', done: false }
+    { text: 'Review one set of class notes', done: false },
+    { text: 'Complete a 25-minute focus session', done: false },
+    { text: 'Write down one question to ask', done: false }
   ]);
   let mood = read('mood', '');
-  let goal = read('goal', 'Make a little time for myself');
+  let goal = read('goal', 'Build a steady study routine');
   let selectedCheckinMood = mood;
 
   const now = new Date();
@@ -25,7 +25,10 @@
   function renderTasks() {
     const todayList = $('#today-task-list');
     const allList = $('#all-task-list');
-    const html = tasks.map((task, index) => `<li class="task-row ${task.done ? 'done' : ''}"><button class="task-toggle" data-task-toggle="${index}" aria-label="${task.done ? 'Mark incomplete' : 'Mark complete'}">${task.done ? '✓' : ''}</button><span class="task-text">${escapeHtml(task.text)}</span><button class="task-delete" data-task-delete="${index}" aria-label="Delete task">×</button></li>`).join('');
+    const html = tasks.map((task, index) => {
+      const details = [task.subject, task.due ? `Due ${new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${task.due}T00:00:00Z`))}` : ''].filter(Boolean).join(' · ');
+      return `<li class="task-row ${task.done ? 'done' : ''}"><button class="task-toggle" data-task-toggle="${index}" aria-label="${task.done ? 'Mark incomplete' : 'Mark complete'}">${task.done ? '✓' : ''}</button><span class="task-text">${escapeHtml(task.text)}${details ? `<small class="task-meta">${escapeHtml(details)}</small>` : ''}</span><button class="task-delete" data-task-delete="${index}" aria-label="Delete assignment">×</button></li>`;
+    }).join('');
     todayList.innerHTML = html;
     allList.innerHTML = html;
     $('#task-empty').hidden = tasks.length > 0;
@@ -56,7 +59,7 @@
   function showView(name) {
     $$('.view-panel').forEach(panel => panel.classList.toggle('active', panel.id === `view-${name}`));
     $$('[data-view]').forEach(button => button.classList.toggle('active', button.dataset.view === name));
-    const titles = { today: 'A little space for today', tasks: 'Tasks for your day', goals: 'Goals & intentions', checkin: 'Daily check-in', notes: 'Your notes' };
+    const titles = { today: 'Your study plan', tasks: 'Assignments & study tasks', goals: 'Study goals', checkin: 'Focus check-in', notes: 'Study notes' };
     $('#view-title').textContent = titles[name] || titles.today;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -77,7 +80,9 @@
     const input = $('input[name="task"]', form);
     const value = input.value.trim();
     if (!value) return;
-    tasks.unshift({ text: value, done: false });
+    const subject = $('input[name="subject"]', form)?.value.trim() || '';
+    const due = $('input[name="due"]', form)?.value || '';
+    tasks.unshift({ text: value, subject, due, done: false });
     write('tasks', tasks);
     renderTasks();
     form.reset();
@@ -103,7 +108,7 @@
     if (!value) return; steps.push({ text: value, done: false }); write('steps', steps); renderGoals(); event.currentTarget.reset();
   });
   $('#edit-goal').addEventListener('click', () => {
-    const next = window.prompt('What intention would you like to keep in view?', goal);
+    const next = window.prompt('What study goal would you like to keep in view?', goal);
     if (next?.trim()) { goal = next.trim(); write('goal', goal); renderGoals(); }
   });
   function saveText(id, key, statusId) {
@@ -120,8 +125,8 @@
     const historyItems = read('checkin-history', []);
     historyItems.push({ date: new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(now), mood: selectedCheckinMood || 'No mood selected', note: $('#checkin-note').value.trim() });
     write('checkin-history', historyItems);
-    $('#checkin-history').textContent = `Saved for today. Previous check-ins: ${historyItems.slice(-3).map(item => `${item.date} · ${item.mood}`).join('  /  ')}`;
-    $('#save-checkin').innerHTML = 'Check-in saved <span>✓</span>';
-    setTimeout(() => { $('#save-checkin').innerHTML = 'Save today\'s check-in <span>→</span>'; }, 1800);
+    $('#checkin-history').textContent = `Saved for today. Recent check-ins: ${historyItems.slice(-3).map(item => `${item.date} · ${item.mood}`).join('  /  ')}`;
+    $('#save-checkin').innerHTML = 'Focus check-in saved <span>✓</span>';
+    setTimeout(() => { $('#save-checkin').innerHTML = 'Save focus check-in <span>→</span>'; }, 1800);
   });
 })();

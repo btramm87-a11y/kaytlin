@@ -1,13 +1,13 @@
-# Kaytlin
+# Kaytlin — Your Study Companion
 
-A responsive personal day companion website.
+Kaytlin is a calm, English-language study planning website. It helps learners keep assignments, subjects, due dates, weekly goals, focus check-ins, and study notes together.
 
-## Publish with GitHub Pages
+## Features
+- Add assignments and optional subject / due date details.
+- Mark assignments complete or remove them.
+- Break a weekly study goal into trackable steps.
+- Save focus check-ins and study notes in the current browser.
+- Responsive landing page and study dashboard.
 
-1. Upload all files in this folder to the root of a GitHub repository.
-2. Commit and push the changes to `main`.
-3. In the repository, open **Settings → Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**, select `main` and `/ (root)`, then save.
-5. Open the Pages URL after deployment and review the landing page and dashboard.
-
-The website is static. Planner data is stored in the visitor's current browser.
+## Data and scope
+This is a static front-end prototype. It does not connect to an AI service, send notifications, or sync between devices. User entries are stored in browser local storage on the current device.
