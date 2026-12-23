@@ -59,7 +59,7 @@
   function showView(name) {
     $$('.view-panel').forEach(panel => panel.classList.toggle('active', panel.id === `view-${name}`));
     $$('[data-view]').forEach(button => button.classList.toggle('active', button.dataset.view === name));
-    const titles = { today: 'Your study plan', tasks: 'Assignments & study tasks', goals: 'Study goals', checkin: 'Focus check-in', notes: 'Study notes' };
+    const titles = { assistant: 'Ask Kaytlin', today: 'Your study plan', tasks: 'Assignments & study tasks', goals: 'Study goals', checkin: 'Focus check-in', notes: 'Study notes' };
     $('#view-title').textContent = titles[name] || titles.today;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -67,6 +67,7 @@
   renderTasks();
   renderGoals();
   setMood(mood);
+  $('#assistant-greeting-time').textContent = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' }).format(now);
   $('#quick-note').value = read('quick-note', '');
   $('#long-note').value = read('long-note', '');
   $('#checkin-note').value = read('checkin-note', '');
@@ -75,6 +76,41 @@
 
   $$('[data-view]').forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
   $$('[data-jump]').forEach(button => button.addEventListener('click', () => showView(button.dataset.jump)));
+  const chatMessages = $('#chat-messages');
+  function addChatMessage(role, text) {
+    const row = document.createElement('div');
+    row.className = `chat-message ${role === 'user' ? 'user-message' : 'assistant-message'}`;
+    const avatar = document.createElement('div'); avatar.className = 'chat-avatar'; avatar.textContent = role === 'user' ? 'Y' : 'k';
+    const bubble = document.createElement('div'); bubble.className = 'chat-bubble';
+    const name = document.createElement('b'); name.textContent = role === 'user' ? 'You' : 'Kaytlin';
+    const body = document.createElement('p'); body.textContent = text;
+    const time = document.createElement('small'); time.textContent = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' }).format(new Date());
+    bubble.append(name, body, time); row.append(avatar, bubble); chatMessages.append(row); chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+  function assistantReply(question) {
+    const q = question.toLowerCase();
+    const openTasks = tasks.filter(task => !task.done);
+    if (/first|priority|prioriti|what should|start/.test(q)) {
+      if (!openTasks.length) return 'Let’s choose one small starting point. Add your assignments with their due dates, and I can help you decide what to tackle first. For now, pick the class that feels most urgent and study it for 20 minutes.';
+      const sorted = [...openTasks].sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
+      const first = sorted[0];
+      return `A good first step is “${first.text}”${first.subject ? ` for ${first.subject}` : ''}${first.due ? `, due ${new Intl.DateTimeFormat('en', { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${first.due}T00:00:00Z`))}` : ''}. Work on it for 25 minutes, then take a short break and check what remains.`;
+    }
+    if (/plan|today|schedule|study time/.test(q)) {
+      if (!openTasks.length) return 'Here’s a simple plan: 1) Choose one subject and review your notes for 20 minutes. 2) Write down the part that still feels unclear. 3) Take a short break, then do one practice question. Add your real assignments and deadlines so the plan can reflect them.';
+      const lines = [...openTasks].sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')).slice(0, 3).map((task, index) => `${index + 1}. ${task.text}${task.subject ? ` (${task.subject})` : ''}${task.due ? ` — due ${new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${task.due}T00:00:00Z`))}` : ''}`).join('\n');
+      return `Let’s keep today manageable. Start with the earliest open assignment, then take a 5-minute break before the next one. Your current list:\n${lines}\n\nTry one focused 25-minute session, then reassess your energy.`;
+    }
+    if (/break|steps|overwhelm|big assignment/.test(q)) return 'Try this four-step approach:\n1. Read the instructions and underline the deliverable.\n2. Gather the notes or sources you already have.\n3. Make a rough outline or solve one example.\n4. Review what is missing and choose the next 20-minute task.\n\nIf you share the subject and due date, I can help make the steps more specific.';
+    if (/exam|test|quiz|remember|memor/.test(q)) return 'For a test, use short active-recall rounds: review one small topic, close your notes, and write what you remember. Check the gaps, then try a practice question. Which subject or topic are you preparing for?';
+    return `I can help you make a study plan, break an assignment into smaller steps, or decide what to focus on first. Your current list has ${openTasks.length} unfinished ${openTasks.length === 1 ? 'assignment' : 'assignments'}. Tell me the subject, deadline, or part you’re stuck on and we can shape a useful next step.`;
+  }
+  $('#assistant-form').addEventListener('submit', event => {
+    event.preventDefault(); const field = $('#assistant-input'); const question = field.value.trim(); if (!question) return;
+    addChatMessage('user', question); field.value = '';
+    window.setTimeout(() => addChatMessage('assistant', assistantReply(question)), 280);
+  });
+  $$('[data-prompt]').forEach(button => button.addEventListener('click', () => { $('#assistant-input').value = button.dataset.prompt; $('#assistant-input').focus(); }));
   $$('[data-form="task"]').forEach(form => form.addEventListener('submit', event => {
     event.preventDefault();
     const input = $('input[name="task"]', form);
